@@ -1,5 +1,10 @@
 #!/usr/bin/env bash
-# verify.sh: run-and-observe verification for the generated JCSMP samples (guaranteed and direct pub/sub, and direct and guaranteed request-reply).
+# verify.sh: run-and-observe verification for a generated Maven project of either
+# Solace Java API: JCSMP (com.solacesystems:sol-jcsmp) or the Solace Messaging API
+# for Java (com.solace:solace-messaging-client). It covers guaranteed and direct
+# pub/sub and direct request-reply on both APIs, and guaranteed request-reply on
+# JCSMP only. The script finds the API from the pom dependency (detect_api below);
+# there is no API flag.
 #
 # Usage (two modes):
 #   Quickstart single-project (apps read CLI args):
@@ -36,10 +41,12 @@
 #       hook did not run, or a run hung and had to be force-killed), OR a
 #       precondition miss before any process starts (a usage error, or a missing
 #       pom.xml or verify-hooks.sh); stderr names which
-#   2 = environment failure (broker/credentials: a doc-traceable JCSMP error
+#   2 = environment failure (broker/credentials: a doc-traceable API error
 #       signature appeared in either process log, or the long-running role was
 #       still connecting at the readiness deadline with no VERIFY: CONNECTED; the
-#       code is not the problem, so the agent must NOT enter the fix loop)
+#       code is not the problem, so the agent must NOT enter the fix loop), OR the
+#       guaranteed-request-reply stage on a Solace Messaging API for Java project,
+#       which has no such leaf (refused before any process starts)
 #
 # SIGINT delivery under `mvn exec:java` (the D-06 mechanism, why `set -m`):
 # in a NON-interactive shell without job control, a command started in the
@@ -160,8 +167,25 @@ fi
 # Reports the generation-conformance misses that the verification checklist's
 # "Generation conformance" group records: a missing tailored checklist, source
 # files without the AI-assisted disclaimer header, a log4j-core below the 2.17.1
-# Log4Shell floor, and a sol-jcsmp version that drifted from the authoritative
-# repo1.maven.org metadata. Warnings only: the 0/1/2 contract is untouched.
+# Log4Shell floor, and an API dependency version (sol-jcsmp, or
+# solace-messaging-client on a Solace Messaging API for Java project) that drifted
+# from the authoritative repo1.maven.org metadata. A Java API project that also
+# declares sol-jcsmp gets a warning too: the Java API brings the JCSMP version it
+# needs transitively. Warnings only: the 0/1/2 contract is untouched.
+
+# Print the API a project's pom declares: "java-messaging" when it declares
+# solace-messaging-client (also when it declares sol-jcsmp beside it; the preflight
+# warns about that), "jcsmp" when it declares only sol-jcsmp, and nothing when there
+# is no pom or neither dependency (an app-stage project built another way).
+detect_api() {  # <project dir>
+    [ -f "$1/pom.xml" ] || return 0
+    if grep -q '<artifactId>solace-messaging-client</artifactId>' "$1/pom.xml"; then
+        echo "java-messaging"
+    elif grep -q '<artifactId>sol-jcsmp</artifactId>' "$1/pom.xml"; then
+        echo "jcsmp"
+    fi
+}
+
 preflight() {
     local d="$1"
     if [ ! -f "$d/solace-verification-checklist.md" ]; then
@@ -176,7 +200,7 @@ preflight() {
         fi
     fi
     if [ -f "$d/pom.xml" ]; then
-        local l4j lo pomv relv
+        local l4j lo pomv relv api artifact meta_url
         l4j=$(grep -A2 '<artifactId>log4j-core</artifactId>' "$d/pom.xml" 2>/dev/null | grep -oE '<version>[^<]+' | head -1 | sed 's/<version>//') || true
         case "${l4j:-}" in
             ''|*'${'*) : ;;  # absent or a Maven property; nothing to compare
@@ -187,16 +211,31 @@ preflight() {
                 fi
                 ;;
         esac
-        pomv=$(grep -A2 '<artifactId>sol-jcsmp</artifactId>' "$d/pom.xml" 2>/dev/null | grep -oE '<version>[^<]+' | head -1 | sed 's/<version>//') || true
-        case "${pomv:-}" in
-            ''|*'${'*) : ;;  # absent or a Maven property; nothing to compare
-            *)
-                relv=$(curl -s --max-time 5 https://repo1.maven.org/maven2/com/solacesystems/sol-jcsmp/maven-metadata.xml 2>/dev/null | grep -oE '<release>[^<]+</release>' | sed -E 's/<\/?release>//g') || true
-                if [ -n "${relv:-}" ] && [ "$pomv" != "$relv" ]; then
-                    echo "PREFLIGHT WARN: pom sol-jcsmp $pomv in $d differs from the authoritative latest GA $relv (resolve from repo1.maven.org metadata, never solrsearch)" >&2
-                fi
-                ;;
+        api=$(detect_api "$d")
+        case "$api" in
+            jcsmp)
+                artifact="sol-jcsmp"
+                meta_url="https://repo1.maven.org/maven2/com/solacesystems/sol-jcsmp/maven-metadata.xml" ;;
+            java-messaging)
+                artifact="solace-messaging-client"
+                meta_url="https://repo1.maven.org/maven2/com/solace/solace-messaging-client/maven-metadata.xml" ;;
+            *)              artifact="" ;;
         esac
+        if [ "$api" = "java-messaging" ] && grep -q '<artifactId>sol-jcsmp</artifactId>' "$d/pom.xml"; then
+            echo "PREFLIGHT WARN: $d/pom.xml declares sol-jcsmp beside solace-messaging-client (the Solace Messaging API for Java brings the JCSMP version it needs transitively; remove the sol-jcsmp declaration)" >&2
+        fi
+        if [ -n "$artifact" ]; then
+            pomv=$(grep -A2 "<artifactId>$artifact</artifactId>" "$d/pom.xml" 2>/dev/null | grep -oE '<version>[^<]+' | head -1 | sed 's/<version>//') || true
+            case "${pomv:-}" in
+                ''|*'${'*) : ;;  # absent or a Maven property; nothing to compare
+                *)
+                    relv=$(curl -s --max-time 5 "$meta_url" 2>/dev/null | grep -oE '<release>[^<]+</release>' | sed -E 's/<\/?release>//g') || true
+                    if [ -n "${relv:-}" ] && [ "$pomv" != "$relv" ]; then
+                        echo "PREFLIGHT WARN: pom $artifact $pomv in $d differs from the authoritative latest GA $relv (resolve from repo1.maven.org metadata, never solrsearch)" >&2
+                    fi
+                    ;;
+            esac
+        fi
     fi
 }
 if [ "$TWO_PROJECT" -eq 1 ]; then
@@ -204,6 +243,16 @@ if [ "$TWO_PROJECT" -eq 1 ]; then
     preflight "$PUB_DIR"
 else
     preflight "."
+fi
+
+# ── The Solace Messaging API for Java has no guaranteed request-reply leaf ────────
+# Its reference samples cover request-reply over direct messaging only, so there is
+# no generated Requestor and Replier for this stage to drive. Refuse before any
+# compile or process start. Exit 2, not 1: the code is not the problem, and the fix
+# loop must not try to build a leaf the skill does not have.
+if [ "$STAGE" = "guaranteed-request-reply" ] && { [ "$(detect_api "$SUB_DIR")" = "java-messaging" ] || [ "$(detect_api "$PUB_DIR")" = "java-messaging" ]; }; then
+    echo "REFUSED (guaranteed-request-reply): this is a Solace Messaging API for Java project (the pom declares solace-messaging-client), and that API has no guaranteed request-reply leaf in this skill. Use the direct-request-reply stage for the Request-Reply (Direct) leaf. For a persisted request, use guaranteed pub/sub with an application correlation id and the roundtrip stage. NOT entering the fix loop." >&2
+    exit 2
 fi
 
 # ── Live-run heads-up (SKILL.md Invariant 6): name the target and the side effects ─
@@ -260,10 +309,29 @@ esac
 #      (publisher L247, consumer L238). Kept so a runtime auth/permission NACK
 #      after a successful connect is still classified as an environment failure.
 #
-# These are matched verbatim against BOTH process logs; no message substrings are
-# invented. A match means the broker or credentials are wrong, NOT the code, so
-# exit 2 bypasses the fix loop.
-ENV_SIGNATURES='JCSMPErrorResponseException|JCSMPTransportException|LOGIN_FAILURE|MSG_VPN_NOT_ALLOWED|INVALID_VIRTUAL_ADDRESS|CLIENT_USERNAME_IS_SHUTDOWN'
+#   3. The Solace Messaging API for Java exception classes. That API is built on
+#      JCSMP: it logs the underlying JCSMP exception of layer 1 as the cause, and
+#      then throws its own PubSubPlusClientException subclass to the application.
+#      Each class below was taken from a real failure run of the baked samples,
+#      not from memory:
+#        - ServiceUnreachableException: host unreachable or connection refused
+#          (verified: a refused connect prints "PubSubPlusClientException$
+#          ServiceUnreachableException: Service can't be reached using provided
+#          host and port", with JCSMPTransportException as its cause).
+#        - AuthenticationException: wrong password or username (verified: prints
+#          "PubSubPlusClientException$AuthenticationException: Unauthorized",
+#          with "JCSMPErrorResponseException: 401: Unauthorized" as its cause).
+#        - AuthorizationException: wrong or forbidden message VPN (verified:
+#          prints "PubSubPlusClientException$AuthorizationException: Message VPN
+#          Not Allowed", with JCSMPErrorResponseException 403 as its cause).
+#      They are matched with the PubSubPlusClientException$ prefix, so an
+#      exception of another library with the same simple name does not match.
+#
+# One list serves both APIs: a JCSMP project never prints a layer 3 class, and a
+# Java API project prints layers 1 and 3 together. These are matched verbatim
+# against BOTH process logs; no message substrings are invented. A match means the
+# broker or credentials are wrong, NOT the code, so exit 2 bypasses the fix loop.
+ENV_SIGNATURES='JCSMPErrorResponseException|JCSMPTransportException|LOGIN_FAILURE|MSG_VPN_NOT_ALLOWED|INVALID_VIRTUAL_ADDRESS|CLIENT_USERNAME_IS_SHUTDOWN|PubSubPlusClientException[$](ServiceUnreachable|Authentication|Authorization)Exception'
 
 # The shutdown hook in BOTH baked samples prints this line when SIGINT fires.
 # Seeing it in the SUBSCRIBER log is the observable proof the graceful-shutdown
@@ -1072,14 +1140,14 @@ case "$status" in
         if [ "$CONNECT_STALLED" -eq 1 ]; then
             echo "ENV FAILURE ($STAGE): the long-running role was still connecting to ${HOST:-the broker in config.json} after ${TIMEOUT_S}s and never printed VERIFY: CONNECTED. The host is unreachable or a firewall blocks the port (connect retries can stretch this). Check the host and port. NOT entering the fix loop." >&2
         else
-            echo "ENV FAILURE ($STAGE): a JCSMP connection/auth signature matched in a process log (broker or credentials are wrong, not the code). NOT entering the fix loop." >&2
+            echo "ENV FAILURE ($STAGE): a Solace API connection/auth signature matched in a process log (broker or credentials are wrong, not the code). NOT entering the fix loop." >&2
         fi
         ;;
     *)
         if [ "$DIRECT_ZERO_RECEIPT" -eq 1 ]; then
             echo "CODE FAILURE ($STAGE): the subscription was confirmed (VERIFY: SUBSCRIBED) and the direct publisher ran clean, but not one message of the burst was received (VERIFY: MESSAGE_RECEIVED never appeared). Direct messaging is at-most-once: a whole burst dropped after a confirmed subscription points at the topic subscription, the topic string, or a slow-consumer egress discard, not a transient race. Check that the subscriber's subscription matches the publisher's topic." >&2
         elif [ "$RR_NO_REPLY" -eq 1 ]; then
-            echo "CODE FAILURE ($STAGE): the replier subscribed (VERIFY: SUBSCRIBED) and the requestor ran and self-exited, but no correlated reply came back (VERIFY: REPLY_RECEIVED never appeared in the requestor log). Check the requestor's request topic against the replier's subscription, the reply-to handling (the requestor's createRequestor / the replier's sendReply onto getReplyTo), and whether VERIFY: REQUEST_RECEIVED appeared in the replier log: its absence means the request never reached the replier, its presence means the reply was lost on the way back." >&2
+            echo "CODE FAILURE ($STAGE): the replier subscribed (VERIFY: SUBSCRIBED) and the requestor ran and self-exited, but no correlated reply came back (VERIFY: REPLY_RECEIVED never appeared in the requestor log). Check the requestor's request topic against the replier's subscription, the reply-to handling (JCSMP: the requestor's createRequestor and the replier's sendReply onto getReplyTo; Solace Messaging API for Java: the requestor's publish with a reply handler or publishAwaitResponse, and the replier's replier.reply), and whether VERIFY: REQUEST_RECEIVED appeared in the replier log: its absence means the request never reached the replier, its presence means the reply was lost on the way back." >&2
         else
             fg_note=""
             [ "$STAGE" = "app" ] || [ "${pub_rc:-0}" -eq 0 ] || fg_note=" The foreground role exited with status $pub_rc (124: it did not exit on its own and was force-killed)."
