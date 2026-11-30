@@ -30,7 +30,7 @@ This file is the master template. Every Implement run emits a per-project copy i
 These are mechanical conformance checks on the generated output itself; the copied `verify.sh` reports the first four in its preflight, so a miss is visible on every run. They carry no doc link because they check skill conformance, not Solace guidance.
 
 - [ ] Every generated source file starts with the exact line `AI-assisted code. Review before production use.` followed by the checklist pointer line.
-- [ ] Exactly one logging backend is configured with a config resource on the classpath; any `log4j-core` on the classpath (including transitive) is at or above `2.17.1`; the `com.solacesystems` loggers are not silenced below INFO.
+- [ ] Exactly one logging backend is configured with a config resource on the classpath (log4j2 carries the `log4j-jcl` bridge, so the API's own log lines reach it); any `log4j-core` on the classpath (including transitive) is at or above `2.17.1`; the `com.solacesystems` loggers are not silenced below INFO.
 - [ ] The `sol-jcsmp` version in the pom matches the authoritative `<release>` from the `repo1.maven.org` Maven metadata at generation time (never the solrsearch index).
 - [ ] This tailored checklist file exists at every generated project root.
 - [ ] Every construct carried from a reference sample keeps that construct's comment (names adapted); dropped demo-harness code took its comments with it; fresh messaging code that applies a documented practice carries a short comment naming it (the comments-follow-their-code contract, implement-mode.md Step 4).
