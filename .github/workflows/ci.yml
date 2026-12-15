@@ -117,7 +117,7 @@ jobs:
       - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
         with:
           distribution: temurin
-          java-version: 11
+          java-version: 17
           cache: maven
       - name: Check baked JCSMP samples (EVAL-02 hard gate)
         run: ./plugins/solace-messaging-skills/skills/solace-application-development/references/jcsmp/evals/sample-check/check-samples.sh

@@ -48,7 +48,7 @@ Each `turnN.jsonl` in the work directory is the raw `--output-format stream-json
 
 - The `claude` CLI (Claude Code) on your PATH.
 - `jq` and `curl` on your PATH.
-- `mvn` (Apache Maven) with a JDK 11 or newer on your PATH. Only the JCSMP cases that compile generated code need it, and the runner checks for it only when such a case is selected.
+- `mvn` (Apache Maven) with a JDK 17 or newer on your PATH. Only the JCSMP cases that compile generated code need it, and the runner checks for it only when such a case is selected.
 - `python3` with the `venv` module and `pip`, for the cases that generate Solace Python projects. A generated Python project installs `solace-pubsubplus` into its own virtual environment, and its `verify.sh` runs that environment's interpreter. The Python `compile` grader builds a separate virtual environment of its own. The runner checks for `python3` only when such a case is selected.
 - An exported credential, either `ANTHROPIC_API_KEY` or `CLAUDE_CODE_OAUTH_TOKEN`. An existing `claude` login does not satisfy this: the runner uses a throwaway config directory so that only the plugin under test is loaded, and that directory has no login. Claude seat holders can mint a token with `claude setup-token`.
 - `timeout` from GNU coreutils (or Homebrew's `gtimeout`) on your PATH, to cap each `mvn compile`, `pip install`, and `verify.sh` run at 600 seconds. Optional: without it those steps run unbounded, and the runner prints a warning. On macOS, install it with `brew install coreutils`.
