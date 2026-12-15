@@ -44,6 +44,7 @@ This repository includes the following skills:
 |-------|-------------|
 | **solace-application-development** | Front door for Solace API development (JCSMP, the Solace Java API, and Python). Routes each request to the right API, helps choose a messaging pattern, and generates a runnable application from reference samples, grounded in canonical Solace documentation. |
 | **solace-topic-best-practices** | Navigation-only lookup skill that reads the canonical Topic Architecture Best Practices page online and applies it to topic-hierarchy decisions, without generating application code. |
+| **solace-insights** | Answers questions about Solace Insights data in a customer's Datadog organization through the Datadog MCP server: event broker health, what a Solace monitor alert means and what to do about it, which dashboard or metric to use, and missing or flat data. Reads the live Solace Insights docs and the customer's data, follows the Solace-managed monitors' thresholds, and never changes Solace-managed dashboards or monitors. |
 | **solace-messaging-feedback** | Formats the current session into copy-paste-ready feedback about the skills, routed by support-contract status: contract holders get an email to Solace Support for bugs and a Solace Ideas portal submission for feature ideas, users without a contract get a Solace Community post for both. Formatter only: it produces the text for you to review and send or post, and never sends anything itself. |
 
 ## Repository layout
@@ -60,8 +61,10 @@ agent-plugins/
 │           │   └── references/      # Assets referenced by SKILL.md (per-API subfolders)
 │           ├── solace-topic-best-practices/     # Online topic-architecture lookup skill
 │           │   └── SKILL.md         # Navigation-only manifest; reads the live docs page
-│           └── solace-messaging-feedback/       # Feedback formatter skill
-│               └── SKILL.md         # Formats and routes session feedback (Support, Community, or Ideas portal)
+│           ├── solace-messaging-feedback/       # Feedback formatter skill
+│           │   └── SKILL.md         # Formats and routes session feedback (Support, Community, or Ideas portal)
+│           └── solace-insights/                 # Solace Insights with the Datadog MCP server
+│               └── SKILL.md         # Reads the live Insights docs and the customer's Datadog data
 ├── tools/                           # CI check scripts and the trigger and output eval runners
 ├── README.md                        # This file
 ├── CLAUDE.md                        # Orientation for AI coding agents that work in this repository

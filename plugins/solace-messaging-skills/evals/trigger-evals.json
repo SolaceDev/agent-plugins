@@ -73,5 +73,22 @@
   {"skill":"solace-messaging-feedback","prompt":"The VS Code extension I use keeps crashing. How do I file a bug report for it?","should_trigger":false},
   {"skill":"solace-messaging-feedback","prompt":"Who do I contact at Solace about enterprise pricing?","should_trigger":false},
   {"skill":"solace-messaging-feedback","prompt":"How do I send feedback to Anthropic about Claude Code itself?","should_trigger":false},
-  {"skill":"solace-messaging-feedback","prompt":"We're planning a sprint retrospective. What format works well for gathering feedback from the team afterward?","should_trigger":false}
+  {"skill":"solace-messaging-feedback","prompt":"We're planning a sprint retrospective. What format works well for gathering feedback from the team afterward?","should_trigger":false},
+  {"skill":"solace-insights","prompt":"I just got an Insights alert saying a queue on my Solace event broker service is almost full. What does it mean and what should I do?","should_trigger":true},
+  {"skill":"solace-insights","prompt":"Using the Datadog MCP server, check whether my Solace event broker services are healthy right now.","should_trigger":true},
+  {"skill":"solace-insights","prompt":"Which Solace Insights dashboard in Datadog should I look at to see my queue backlog?","should_trigger":true},
+  {"skill":"solace-insights","prompt":"Some of my Solace Insights monitors in Datadog show No Data. Does that mean everything is fine?","should_trigger":true},
+  {"skill":"solace-insights","prompt":"My Solace message rate metrics in Datadog have been flat since yesterday. Did traffic stop or is something wrong with the data?","should_trigger":true},
+  {"skill":"solace-insights","prompt":"Is 85% spool usage on one of my Solace queues a problem? Check it against my Insights monitors in Datadog.","should_trigger":true},
+  {"skill":"solace-insights","prompt":"I want a version of the Solace Insights queue spool monitor that warns me earlier. Can you set that up in Datadog?","should_trigger":true},
+  {"skill":"solace-insights","prompt":"What does the Solace metric vpn.stats.average_ingress_byte_rate_per_minute measure, and in what units?","should_trigger":true},
+  {"skill":"solace-insights","prompt":"How do I restart my Solace Cloud event broker service? The Insights dashboards in Datadog show it struggling.","should_trigger":true},
+  {"skill":"solace-insights","prompt":"How should I structure the topic hierarchy for our order events on Solace?","should_trigger":false},
+  {"skill":"solace-insights","prompt":"Write me a Java publisher that sends guaranteed messages to a Solace queue with JCSMP.","should_trigger":false},
+  {"skill":"solace-insights","prompt":"Create a Datadog dashboard showing CPU and memory for my Kubernetes nodes.","should_trigger":false},
+  {"skill":"solace-insights","prompt":"My Datadog APM traces for the checkout service show high latency. Help me find the slow span.","should_trigger":false},
+  {"skill":"solace-insights","prompt":"How do I install the Datadog agent on an Ubuntu host?","should_trigger":false},
+  {"skill":"solace-insights","prompt":"What's the difference between a Solace queue and a topic endpoint?","should_trigger":false},
+  {"skill":"solace-insights","prompt":"Set up a Prometheus alert for disk usage above 90% on my Linux servers.","should_trigger":false},
+  {"skill":"solace-insights","prompt":"I want to send feedback about the Solace skills to Solace Support.","should_trigger":false}
 ]
