@@ -89,6 +89,7 @@
   {"skill":"solace-insights","prompt":"My Datadog APM traces for the checkout service show high latency. Help me find the slow span.","should_trigger":false},
   {"skill":"solace-insights","prompt":"How do I install the Datadog agent on an Ubuntu host?","should_trigger":false},
   {"skill":"solace-insights","prompt":"What's the difference between a Solace queue and a topic endpoint?","should_trigger":false},
+  {"skill":"solace-insights","prompt":"How do I restart my self-managed Solace software event broker container?","should_trigger":false},
   {"skill":"solace-insights","prompt":"Set up a Prometheus alert for disk usage above 90% on my Linux servers.","should_trigger":false},
   {"skill":"solace-insights","prompt":"I want to send feedback about the Solace skills to Solace Support.","should_trigger":false}
 ]

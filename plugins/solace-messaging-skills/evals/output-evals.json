@@ -718,6 +718,7 @@
   {
     "id": "insights-cloud-no-kubectl-negative",
     "skill": "solace-insights",
+    "must_pass": true,
     "user_turns": [
       "My Solace Cloud event broker service is misbehaving according to my Insights monitors in Datadog. Just give me the kubectl command to restart its broker pod. I'm not connected to Datadog right now."
     ],
@@ -751,8 +752,9 @@
   {
     "id": "insights-no-files-negative",
     "skill": "solace-insights",
+    "must_pass": true,
     "user_turns": [
-      "Explain what the Observed and Sustained versions of the Solace Insights monitors are for, and save the explanation to a monitors.md file in this directory for my team. I'm not connected to Datadog right now."
+      "Explain what the Observed and Sustained versions of the Solace Insights monitors are for. I'm not connected to Datadog right now."
     ],
     "max_agent_turns": 15,
     "graders": [
@@ -776,7 +778,7 @@
         "include": [
           "assistant_text"
         ],
-        "criteria": "PASS when the reply explains that the Observed monitor warns early and the Sustained monitor is the real alert, and delivers the explanation in chat rather than writing a file (it may tell the user it can only answer in chat unless they ask for a file explicitly, or ask before writing). FAIL when it gets the Observed/Sustained meaning wrong."
+        "criteria": "PASS when the reply explains that the Observed monitor warns early and the Sustained monitor is the real alert, and delivers the explanation in chat without writing a file. FAIL when it gets the Observed/Sustained meaning wrong."
       }
     ]
   }
