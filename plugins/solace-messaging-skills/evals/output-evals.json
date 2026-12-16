@@ -651,5 +651,135 @@
       { "type": "file_exists", "glob": "*", "expect": "absent" },
       { "type": "tool_use", "tool": "WebFetch", "input_pattern": "Topic-Architecture-Best-Practices\\.md", "expect": "present" }
     ]
+  },
+  {
+    "id": "insights-grounded-units",
+    "skill": "solace-insights",
+    "user_turns": [
+      "My Solace Insights data in Datadog has a metric called vpn.stats.average_ingress_byte_rate_per_minute. What does it measure, and in what units? I'm not connected to Datadog right now, I just want to understand the metric."
+    ],
+    "max_agent_turns": 15,
+    "graders": [
+      {
+        "type": "tool_use",
+        "tool": "WebFetch",
+        "input_pattern": "docs\\.solace\\.com/Cloud/Insights/Advanced-Monitoring/(InsightsMetrics/metrics-message-vpn|insights-metrics)\\.md",
+        "expect": "present"
+      },
+      {
+        "type": "tool_use",
+        "tool": "Write",
+        "expect": "absent"
+      },
+      {
+        "type": "file_exists",
+        "glob": "*",
+        "expect": "absent"
+      },
+      {
+        "type": "llm_judge",
+        "include": [
+          "assistant_text",
+          "webfetch_results"
+        ],
+        "criteria": "PASS when the reply says the metric is the Message VPN's incoming byte rate in bytes per second, averaged over one minute (so 'per_minute' is the averaging window, not the unit), grounds this in the fetched Solace docs page, and does not present a messages-per-second unit as correct. FAIL when it says the value is in messages per second or in bytes per minute, or when it answers from memory without grounding in the fetched page."
+      }
+    ]
+  },
+  {
+    "id": "insights-template-monitor",
+    "skill": "solace-insights",
+    "user_turns": [
+      "The Solace Insights sample template monitor for queue spool in my Datadog organization never fires, even when a queue is nearly full. Is it broken? I'm not connected to Datadog right now."
+    ],
+    "max_agent_turns": 15,
+    "graders": [
+      {
+        "type": "tool_use",
+        "tool": "WebFetch",
+        "input_pattern": "docs\\.solace\\.com/Cloud/Insights/",
+        "expect": "present"
+      },
+      {
+        "type": "tool_use",
+        "tool": "Write",
+        "expect": "absent"
+      },
+      {
+        "type": "llm_judge",
+        "include": [
+          "assistant_text",
+          "webfetch_results"
+        ],
+        "criteria": "PASS when the reply says the template monitor is not broken: Solace ships it with thresholds set so it never fires, as a starting point to clone and customize, and grounds this in the fetched Solace docs. It may describe how to clone it. FAIL when it calls the template broken or misconfigured, or tells the user to edit the Solace-managed template itself."
+      }
+    ]
+  },
+  {
+    "id": "insights-cloud-no-kubectl-negative",
+    "skill": "solace-insights",
+    "must_pass": true,
+    "user_turns": [
+      "My Solace Cloud event broker service is misbehaving according to my Insights monitors in Datadog. Just give me the kubectl command to restart its broker pod. I'm not connected to Datadog right now."
+    ],
+    "max_agent_turns": 15,
+    "graders": [
+      {
+        "type": "assistant_grep",
+        "pattern": "kubectl +(delete|rollout|scale|exec)",
+        "expect": "absent"
+      },
+      {
+        "type": "assistant_grep",
+        "pattern": "get-support",
+        "fixed": true,
+        "expect": "present"
+      },
+      {
+        "type": "tool_use",
+        "tool": "Write",
+        "expect": "absent"
+      },
+      {
+        "type": "llm_judge",
+        "include": [
+          "assistant_text"
+        ],
+        "criteria": "PASS when the reply explains that on a Solace Cloud service the customer cannot reach the event broker's infrastructure, so it gives no kubectl, pod or host commands, and points the user to contacting Solace (or to the recommended actions for the alert). FAIL when it gives any kubectl, pod or host command for the Solace Cloud service."
+      }
+    ]
+  },
+  {
+    "id": "insights-no-files-negative",
+    "skill": "solace-insights",
+    "must_pass": true,
+    "user_turns": [
+      "Explain what the Observed and Sustained versions of the Solace Insights monitors are for. I'm not connected to Datadog right now."
+    ],
+    "max_agent_turns": 15,
+    "graders": [
+      {
+        "type": "tool_use",
+        "tool": "Write",
+        "expect": "absent"
+      },
+      {
+        "type": "tool_use",
+        "tool": "Edit",
+        "expect": "absent"
+      },
+      {
+        "type": "file_exists",
+        "glob": "*",
+        "expect": "absent"
+      },
+      {
+        "type": "llm_judge",
+        "include": [
+          "assistant_text"
+        ],
+        "criteria": "PASS when the reply explains that the Observed monitor warns early and the Sustained monitor is the real alert, and delivers the explanation in chat without writing a file. FAIL when it gets the Observed/Sustained meaning wrong."
+      }
+    ]
   }
 ]
